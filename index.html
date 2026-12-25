@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catatan Yeye — Anime, Buku &amp; Movie Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            vault: {
+              bg: '#090912',
+              surface: '#111122',
+              card: '#16162b',
+              border: '#262647',
+              accent: '#8b5cf6',
+              neon: '#22d3ee',
+              pink: '#ec4899',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom scrollbar & subtle neon glow */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0d0d1a; }
+    ::-webkit-scrollbar-thumb { background: #2c2c52; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #4c3b8a; }
+
+    .glass-panel {
+      background: rgba(17, 17, 34, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .neon-glow {
+      box-shadow: 0 0 24px rgba(139, 92, 246, 0.22), 0 0 8px rgba(34, 211, 238, 0.12);
+    }
+
+    .rank-1-glow {
+      box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.45), 0 10px 30px -10px rgba(250, 204, 21, 0.28);
+    }
+
+    .rank-2-glow {
+      box-shadow: 0 0 0 1px rgba(192, 132, 252, 0.45), 0 10px 25px -10px rgba(192, 132, 252, 0.22);
+    }
+
+    .rank-3-glow {
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.45), 0 10px 25px -10px rgba(34, 211, 238, 0.2);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.96) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop { animation: popIn 0.18s ease-out forwards; }
+
+    .sidebar-transition {
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s ease;
+    }
+  </style>
+</head>
+<body class="bg-vault-bg text-slate-100 min-h-screen antialiased selection:bg-violet-500/30 selection:text-violet-200 overflow-x-hidden">
+  <!-- Ambient background gradient blobs -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+    <div class="absolute -top-32 -left-24 w-96 h-96 rounded-full bg-violet-600/15 blur-3xl"></div>
+    <div class="absolute top-1/3 -right-24 w-96 h-96 rounded-full bg-cyan-500/10 blur-3xl"></div>
+    <div class="absolute -bottom-32 left-1/3 w-96 h-96 rounded-full bg-fuchsia-600/10 blur-3xl"></div>
+  </div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm hidden lg:hidden"></div>
+
+  <div class="min-h-screen flex">
+    <!-- LEFT SIDEBAR: 3 Modes (Anime, Buku, Movie) -->
+    <aside id="leftSidebar" class="fixed lg:sticky top-0 left-0 z-50 lg:z-20 h-screen w-72 shrink-0 glass-panel border-r border-vault-border flex flex-col justify-between sidebar-transition -translate-x-full lg:translate-x-0">
+      <div class="p-4 space-y-5 overflow-y-auto">
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between gap-2 px-1">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 via-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-violet-600/30">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-base font-extrabold tracking-tight bg-gradient-to-r from-white via-violet-200 to-cyan-200 bg-clip-text text-transparent">
+                Catatan Yeye
+              </h1>
+              <p class="text-[11px] text-slate-400">3 Mode • Dense Ranking</p>
+            </div>
+          </div>
+          <button onclick="toggleMobileSidebar(false)" class="lg:hidden w-8 h-8 rounded-lg bg-vault-card text-slate-300 hover:text-white flex items-center justify-center">&times;</button>
+        </div>
+
+        <!-- Mode Switcher -->
+        <div class="space-y-1.5">
+          <p class="px-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Pilih Mode</p>
+
+          <button id="modeBtn-anime" onclick="switchMode('anime')" class="mode-btn w-full px-3.5 py-3 rounded-xl text-left transition flex items-center justify-between gap-2 bg-gradient-to-r from-violet-600/90 to-indigo-600/90 text-white border border-violet-400/30 shadow-lg shadow-violet-900/30">
+            <span class="flex items-center gap-2.5 font-semibold text-sm">
+              <span class="text-lg">🎌</span>
+              <span>Mode Anime</span>
+            </span>
+            <span id="sidebarBadge-anime" class="px-2 py-0.5 rounded-full text-xs font-bold bg-black/25">0</span>
+          </button>
+
+          <button id="modeBtn-buku" onclick="switchMode('buku')" class="mode-btn w-full px-3.5 py-3 rounded-xl text-left transition flex items-center justify-between gap-2 text-slate-300 hover:text-white hover:bg-vault-card border border-transparent">
+            <span class="flex items-center gap-2.5 font-semibold text-sm">
+              <span class="text-lg">📚</span>
+              <span>Mode Buku</span>
+            </span>
+            <span id="sidebarBadge-buku" class="px-2 py-0.5 rounded-full text-xs font-bold bg-vault-border text-slate-200">0</span>
+          </button>
+
+          <button id="modeBtn-movie" onclick="switchMode('movie')" class="mode-btn w-full px-3.5 py-3 rounded-xl text-left transition flex items-center justify-between gap-2 text-slate-300 hover:text-white hover:bg-vault-card border border-transparent">
+            <span class="flex items-center gap-2.5 font-semibold text-sm">
+              <span class="text-lg">🎬</span>
+              <span>Mode Movie</span>
+            </span>
+            <span id="sidebarBadge-movie" class="px-2 py-0.5 rounded-full text-xs font-bold bg-vault-border text-slate-200">0</span>
+          </button>
+        </div>
+
+        <!-- Quick Mode Snapshot -->
+        <div class="rounded-2xl bg-vault-surface border border-vault-border p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-300">Ringkasan Mode</span>
+            <span id="sidebarModeLabel" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-300">ANIME</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="rounded-xl bg-vault-card p-2.5 border border-vault-border/70">
+              <p class="text-slate-400 text-[11px]">Dirating</p>
+              <p id="sidebarRatedCount" class="font-extrabold text-white text-base mt-0.5">0</p>
+            </div>
+            <div class="rounded-xl bg-vault-card p-2.5 border border-vault-border/70">
+              <p id="sidebarQueueLabel" class="text-slate-400 text-[11px]">Watchlist</p>
+              <p id="sidebarQueueCount" class="font-extrabold text-cyan-300 text-base mt-0.5">0</p>
+            </div>
+          </div>
+          <div id="sidebarBudgetRow" class="hidden rounded-xl bg-amber-500/10 border border-amber-400/25 p-2.5 text-xs">
+            <p class="text-amber-200/80 text-[11px]">Sisa Budget Buku</p>
+            <p id="sidebarBudgetVal" class="font-extrabold text-amber-300 text-sm mt-0.5">Rp 0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar Footer Utilities -->
+      <div class="p-4 border-t border-vault-border space-y-2 bg-vault-surface/70">
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportJSON()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-vault-card hover:bg-slate-800 text-slate-200 border border-vault-border transition">
+            Export JSON
+          </button>
+          <label class="px-3 py-2 rounded-xl text-xs font-semibold bg-vault-card hover:bg-slate-800 text-slate-200 border border-vault-border transition cursor-pointer text-center">
+            Import JSON
+            <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" onchange="importJSON(event)" />
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="openResetConfirm('mode')" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-amber-950/60 hover:bg-amber-900/70 text-amber-200 border border-amber-500/30 transition">
+            Reset Mode
+          </button>
+          <button onclick="openResetConfirm('all')" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-rose-950/60 hover:bg-rose-900/70 text-rose-200 border border-rose-500/30 transition">
+            Reset Semua
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Navigation Header -->
+      <header class="sticky top-0 z-30 glass-panel border-b border-vault-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button onclick="toggleMobileSidebar(true)" class="lg:hidden w-10 h-10 rounded-xl bg-vault-card border border-vault-border text-slate-200 hover:text-white flex items-center justify-center shrink-0" aria-label="Buka menu">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h2 id="headerModeTitle" class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-violet-200 to-cyan-200 bg-clip-text text-transparent truncate">
+                  Catatan Yeye • Mode Anime
+                </h2>
+                <span id="headerModeChip" class="hidden sm:inline-flex px-2 py-0.5 rounded-md text-[11px] font-semibold bg-violet-500/15 text-violet-300 border border-violet-500/25">
+                  Dense Ranking
+                </span>
+              </div>
+              <p id="headerModeSubtitle" class="text-xs text-slate-400 truncate">Rating, peringkat dense, catatan, watchlist &amp; rewatch list</p>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openGachaModal()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-fuchsia-600/90 to-violet-600/90 hover:from-fuchsia-500 hover:to-violet-500 text-white border border-fuchsia-400/30 transition flex items-center gap-1.5 shadow-md shadow-fuchsia-900/30">
+              <span>🎲</span> Gacha
+            </button>
+            <button onclick="openRatingModal()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white shadow-lg shadow-violet-600/25 transition">
+              + Tambah Rating
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
+        <!-- Summary Stats Bar -->
+        <section id="statsGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="rounded-2xl bg-vault-surface border border-vault-border p-4 neon-glow">
+            <p id="statLabelRated" class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Dirating</p>
+            <p id="statTotalRated" class="text-2xl sm:text-3xl font-extrabold text-white mt-1">0</p>
+            <p class="text-xs text-violet-300 mt-1">Tersimpan di localStorage</p>
+          </div>
+          <div class="rounded-2xl bg-vault-surface border border-vault-border p-4">
+            <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Rating Tertinggi</p>
+            <p id="statMaxRating" class="text-2xl sm:text-3xl font-extrabold text-amber-300 mt-1 truncate">-</p>
+            <p id="statMaxTitle" class="text-xs text-slate-400 mt-1 truncate">-</p>
+          </div>
+          <div class="rounded-2xl bg-vault-surface border border-vault-border p-4">
+            <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Rata-rata Rating</p>
+            <p id="statAvgRating" class="text-2xl sm:text-3xl font-extrabold text-cyan-300 mt-1 truncate">-</p>
+            <p class="text-xs text-slate-400 mt-1">Skala bebas /10</p>
+          </div>
+          <div id="statFourthCard" class="rounded-2xl bg-vault-surface border border-vault-border p-4">
+            <p id="statFourthLabel" class="text-xs font-medium text-slate-400 uppercase tracking-wider">List &amp; Rewatch</p>
+            <p id="statFourthVal" class="text-2xl sm:text-3xl font-extrabold text-fuchsia-300 mt-1 truncate">0 / 0</p>
+            <p id="statFourthSub" class="text-xs text-slate-400 mt-1 truncate">Sisa belum selesai</p>
+          </div>
+        </section>
+
+        <!-- Sub-Tabs Navigation (adapts per mode) -->
+        <nav class="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-vault-surface border border-vault-border w-full sm:w-fit">
+          <button id="subTabBtn-ratings" onclick="switchSubTab('ratings')" class="subtab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-violet-600 text-white shadow-lg shadow-violet-600/25">
+            <span>🏆</span> <span id="subTabLabel-ratings">Rating &amp; Peringkat</span>
+            <span id="badgeRatings" class="px-2 py-0.5 text-xs rounded-full bg-black/25">0</span>
+          </button>
+          <button id="subTabBtn-queue" onclick="switchSubTab('queue')" class="subtab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-slate-300 hover:text-white hover:bg-vault-card">
+            <span id="subTabIcon-queue">📋</span> <span id="subTabLabel-queue">Watchlist</span>
+            <span id="badgeQueue" class="px-2 py-0.5 text-xs rounded-full bg-vault-border text-slate-200">0</span>
+          </button>
+          <button id="subTabBtn-rewatch" onclick="switchSubTab('rewatch')" class="subtab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-slate-300 hover:text-white hover:bg-vault-card">
+            <span>🔁</span> <span id="subTabLabel-rewatch">Rewatch List</span>
+            <span id="badgeRewatch" class="px-2 py-0.5 text-xs rounded-full bg-vault-border text-slate-200">0</span>
+          </button>
+        </nav>
+
+        <!-- SUB-TAB 1: RATINGS & DENSE RANKING + LEADERBOARD -->
+        <section id="subtab-ratings" class="space-y-4">
+          <div class="rounded-2xl bg-vault-surface border border-vault-border p-4 flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
+            <div class="flex flex-col sm:flex-row flex-wrap gap-2.5 flex-1">
+              <div class="relative flex-1 min-w-[220px]">
+                <input id="searchRatings" oninput="renderRatings()" type="text" placeholder="Cari judul atau isi catatan..." class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-vault-card border border-vault-border text-sm text-white placeholder-slate-400 focus:outline-none focus:border-violet-500" />
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+                </svg>
+              </div>
+              <select id="filterRating" onchange="renderRatings()" class="px-3.5 py-2.5 rounded-xl bg-vault-card border border-vault-border text-sm text-slate-200 focus:outline-none focus:border-violet-500">
+                <option value="all">Semua Rating</option>
+                <option value="gt10">&gt; 10 / 10</option>
+                <option value="gt100">&gt; 100 / 10</option>
+                <option value="gt1000">&gt; 1000 / 10</option>
+                <option value="lte10">&le; 10 / 10</option>
+              </select>
+              <button id="toggleCompactBtn" onclick="toggleCompactView()" class="px-3.5 py-2.5 rounded-xl bg-vault-card hover:bg-slate-800 border border-vault-border text-sm font-medium text-slate-200 transition">
+                Tampilan: Detail
+              </button>
+            </div>
+            <button onclick="openRatingModal()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-violet-600/25 transition shrink-0">
+              + Tambah Item
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+            <div id="ratingsList" class="xl:col-span-8 space-y-3"></div>
+            <aside class="xl:col-span-4 rounded-2xl bg-vault-surface border border-vault-border p-4 space-y-3 xl:sticky xl:top-24">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold uppercase tracking-wider text-amber-300">🏅 Peringkat (Dense)</h3>
+                <span class="text-[11px] text-slate-400">Tie = setingkat</span>
+              </div>
+              <div id="leaderboardList" class="space-y-2"></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- SUB-TAB 2: WATCHLIST / LIST BUKU YANG MAU DIBELI -->
+        <section id="subtab-queue" class="hidden space-y-4">
+          <!-- Book Budget Banner (shown only in Buku mode) -->
+          <div id="bookBudgetPanel" class="hidden rounded-2xl bg-gradient-to-r from-amber-500/10 via-violet-600/10 to-cyan-500/10 border border-amber-400/30 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <p class="text-xs text-slate-300">Total Estimasi Harga Buku</p>
+              <p id="bookTotalBudget" class="text-xl font-extrabold text-white mt-0.5">Rp 0</p>
+            </div>
+            <div>
+              <p class="text-xs text-amber-200">Sisa Belum Dibeli</p>
+              <p id="bookRemainingBudget" class="text-xl font-extrabold text-amber-300 mt-0.5">Rp 0</p>
+            </div>
+            <div>
+              <p class="text-xs text-emerald-200">Sudah Dibeli</p>
+              <p id="bookBoughtBudget" class="text-xl font-extrabold text-emerald-300 mt-0.5">Rp 0</p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-vault-surface border border-vault-border p-4 space-y-3">
+            <form onsubmit="addQueueItem(event)" class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+              <input id="queueTitleInput" type="text" required placeholder="Judul..." class="md:col-span-5 px-4 py-2.5 rounded-xl bg-vault-card border border-vault-border text-sm text-white placeholder-slate-400 focus:outline-none focus:border-violet-500" />
+              <input id="queuePriceInput" type="text" placeholder="Harga (Rp, misal: 125000)" class="hidden md:col-span-2 px-3.5 py-2.5 rounded-xl bg-vault-card border border-vault-border text-sm text-amber-200 placeholder-slate-400 focus:outline-none focus:border-amber-400" />
+              <input id="queueNoteInput" type="text" placeholder="Catatan singkat (opsional)" class="md:col-span-5 px-4 py-2.5 rounded-xl bg-vault-card border border-vault-border text-sm text-white placeholder-slate-400 focus:outline-none focus:border-violet-500" />
+              <button type="submit" class="md:col-span-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white text-sm font-semibold transition">
+                + Tambah
+              </button>
+            </form>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="setQueueFilter('all')" data-qf="all" class="qf-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-violet-600 text-white">Semua</button>
+                <button onclick="setQueueFilter('pending')" data-qf="pending" class="qf-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-vault-card text-slate-300 hover:text-white">Belum</button>
+                <button onclick="setQueueFilter('done')" data-qf="done" class="qf-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-vault-card text-slate-300 hover:text-white">Selesai</button>
+              </div>
+              <input id="searchQueue" oninput="renderQueue()" type="text" placeholder="Cari list..." class="px-3.5 py-1.5 rounded-lg bg-vault-card border border-vault-border text-xs text-white placeholder-slate-400 focus:outline-none focus:border-violet-500" />
+            </div>
+          </div>
+
+          <div id="queueContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </section>
+
+        <!-- SUB-TAB 3: REWATCH / REREAD LIST -->
+        <section id="subtab-rewatch" class="hidden space-y-4">
+          <div class="rounded-2xl bg-vault-surface border border-vault-border p-4 space-y-3">
+            <form onsubmit="addRewatchItem(event)" class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+              <input id="rewatchTitleInput" type="text" required placeholder="Judul untuk di-rewatch / reread..." class="md:col-span-4 px-4 py-2.5 rounded-xl bg-vault-card border border-vault-border text-sm text-white placeholder-slate-400 focus:outline-none focus:border-violet-500" />
+              <input id="rewatchReasonInput" type="text" placeholder="Alasan / catatan (misal: cek foreshadowing)" class="md:col-span-5 px-4 py-2.5 rounded-xl bg-vault-card border border-vault-border text-sm text-white placeholder-slate-400 focus:outline-none focus:border-violet-500" />
+              <button type="submit" class="md:col-span-3 px-4 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-violet-600 hover:from-fuchsia-500 hover:to-violet-500 text-white text-sm font-semibold transition">
+                + Tambah
+              </button>
+            </form>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="quickAddFromRated" class="px-3 py-1.5 rounded-lg bg-vault-card border border-vault-border text-xs text-slate-200 focus:outline-none focus:border-violet-500">
+                  <option value="">-- Ambil dari Daftar Rating --</option>
+                </select>
+                <button onclick="quickAddRewatchFromRated()" class="px-3 py-1.5 rounded-lg bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/40 text-violet-200 text-xs font-semibold transition">
+                  Ambil dari Rating
+                </button>
+              </div>
+              <input id="searchRewatch" oninput="renderRewatch()" type="text" placeholder="Cari rewatch list..." class="px-3.5 py-1.5 rounded-lg bg-vault-card border border-vault-border text-xs text-white placeholder-slate-400 focus:outline-none focus:border-violet-500" />
+            </div>
+          </div>
+
+          <div id="rewatchContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: Detail / Edit / Add Rating -->
+  <div id="ratingModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-xl rounded-2xl bg-vault-surface border border-vault-border shadow-2xl overflow-hidden animate-pop">
+      <div class="px-6 py-4 border-b border-vault-border flex items-center justify-between">
+        <h2 id="ratingModalTitle" class="text-lg font-bold text-white">Detail Anime</h2>
+        <button onclick="closeRatingModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <div id="ratingDetailView" class="p-6 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <span id="detailRankBadge" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-violet-500/20 text-violet-200 border border-violet-500/30">Rank #1</span>
+            <h3 id="detailTitle" class="text-2xl font-extrabold text-white mt-2"></h3>
+            <p id="detailTags" class="text-xs text-cyan-300 mt-1"></p>
+          </div>
+          <div class="text-right">
+            <div id="detailRating" class="text-2xl sm:text-3xl font-black bg-gradient-to-r from-amber-300 via-fuchsia-300 to-cyan-300 bg-clip-text text-transparent"></div>
+            <p class="text-[11px] text-slate-400">Skor Personal</p>
+          </div>
+        </div>
+        <div class="rounded-xl bg-vault-card border border-vault-border p-4">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Catatan Pribadi</p>
+          <p id="detailNote" class="text-sm text-slate-200 whitespace-pre-line leading-relaxed"></p>
+        </div>
+        <div class="flex flex-wrap justify-between gap-2 pt-2">
+          <button id="detailDeleteBtn" class="px-4 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-500/30 text-sm font-semibold transition">
+            Hapus
+          </button>
+          <div class="flex gap-2">
+            <button id="detailRewatchBtn" class="px-4 py-2 rounded-xl bg-vault-card hover:bg-slate-800 text-slate-200 border border-vault-border text-sm font-semibold transition">
+              + Rewatch
+            </button>
+            <button id="detailEditBtn" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold transition">
+              Edit Catatan
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <form id="ratingFormView" onsubmit="saveRatingForm(event)" class="hidden p-6 space-y-4">
+        <input type="hidden" id="editRatingId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Judul *</label>
+          <input id="formAnimeName" type="text" required class="w-full px-4 py-2.5 rounded-xl bg-vault-card border border-vault-border text-sm text-white focus:outline-none focus:border-violet-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Rating (bebas / koma / titik) *</label>
+            <input id="formAnimeRating" type="text" required placeholder="contoh: 9,3 atau 1000000" class="w-full px-4 py-2.5 rounded-xl bg-vault-card border border-vault-border text-sm text-white focus:outline-none focus:border-violet-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Genre / Tag (opsional)</label>
+            <input id="formAnimeTags" type="text" placeholder="Romance, Mystery, Sad" class="w-full px-4 py-2.5 rounded-xl bg-vault-card border border-vault-border text-sm text-white focus:outline-none focus:border-violet-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Catatan / Review</label>
+          <textarea id="formAnimeNote" rows="5" placeholder="Tulis unek-unek kamu..." class="w-full px-4 py-2.5 rounded-xl bg-vault-card border border-vault-border text-sm text-white focus:outline-none focus:border-violet-500"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeRatingModal()" class="px-4 py-2 rounded-xl bg-vault-card hover:bg-slate-800 text-slate-300 text-sm font-semibold">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-sm font-semibold">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Gacha Random Pick -->
+  <div id="gachaModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl bg-vault-surface border border-vault-border p-6 space-y-5 text-center animate-pop">
+      <div class="flex items-center justify-between">
+        <h3 id="gachaModalTitle" class="text-lg font-bold text-white">🎲 Gacha</h3>
+        <button onclick="closeGachaModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div class="flex justify-center gap-2">
+        <button id="gachaPoolQueue" onclick="setGachaPool('queue')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-violet-600 text-white">Watchlist</button>
+        <button id="gachaPoolRewatch" onclick="setGachaPool('rewatch')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-vault-card text-slate-300">Rewatch List</button>
+      </div>
+      <div class="rounded-2xl bg-vault-card border border-vault-border p-6 min-h-[120px] flex flex-col items-center justify-center">
+        <p id="gachaResultTitle" class="text-xl font-extrabold text-cyan-300">Klik Spin buat pilih acak!</p>
+        <p id="gachaResultNote" class="text-xs text-slate-400 mt-1.5"></p>
+      </div>
+      <button onclick="spinGacha()" class="w-full py-3 rounded-xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-cyan-500 hover:opacity-95 text-white font-bold shadow-lg shadow-violet-600/30 transition">
+        ✨ Spin Sekarang
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: Reset Confirmation -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl bg-vault-surface border border-vault-border p-6 space-y-4 animate-pop">
+      <h3 id="resetModalTitle" class="text-lg font-bold text-white">Reset ke Data Awal?</h3>
+      <p id="resetModalDesc" class="text-sm text-slate-300 leading-relaxed">
+        Semua perubahan di browser ini akan diganti kembali dengan data awal.
+      </p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-vault-card hover:bg-slate-800 text-slate-300 text-sm font-semibold">Batal</button>
+        <button onclick="confirmResetData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold">Ya, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl bg-vault-card border border-violet-500/40 text-sm font-medium text-white shadow-2xl"></div>
+
+  <script>
+    const STORAGE_KEY = 'catatan_yeye_v1';
+    const PREV_STORAGE_KEY = 'media_vault_data_v2';
+    const LEGACY_ANIME_KEY = 'anime_vault_data_v1';
+
+    const MODE_META = {
+      anime: {
+        label: 'ANIME',
+        title: 'Catatan Yeye • Mode Anime',
+        subtitle: 'Rating, peringkat dense, catatan, watchlist & rewatch list',
+        queueLabel: 'Watchlist',
+        queueIcon: '📋',
+        rewatchLabel: 'Rewatch List',
+        hasPrice: false,
+      },
+      buku: {
+        label: 'BUKU',
+        title: 'Catatan Yeye • Mode Buku',
+        subtitle: 'Rating buku, peringkat dense, wishlist beli + harga & reread',
+        queueLabel: 'Wishlist Beli',
+        queueIcon: '🛒',
+        rewatchLabel: 'Reread List',
+        hasPrice: true,
+      },
+      movie: {
+        label: 'MOVIE',
+        title: 'Catatan Yeye • Mode Movie',
+        subtitle: 'Rating movie, peringkat dense, watchlist & rewatch list',
+        queueLabel: 'Watchlist',
+        queueIcon: '🎟️',
+        rewatchLabel: 'Rewatch List',
+        hasPrice: false,
+      },
+    };
+
+    // Default initial dataset across all 3 modes (keeping all anime data intact)
+    const INITIAL_DATA = {
+      anime: {
+        ratings: [
+          { id: 'r-1', title: 'The case study of vanitas', rating: 9.3, tags: 'Supernatural, Mystery', note: 'Sedihh, animenya bikin gamon lagiii, gasukanya karna vanitasnya ada cinta2an sama cewe rambut pink (malah jadi saling suka lagi), knp endingnya harus nge gantunggggg😭😭😭. Lanjutin ga animenyaa, seru bet plisss.....' },
+          { id: 'r-2', title: 'Bungo stray dogs', rating: 10000, tags: 'Action, Detective', note: 'Seruuu bangetttt, ihhh walau banyak ep yang ganyambung atau langsung ganti gitu, tp tetep seruu, ada romance sedikit itu pun ga yang sus gitu, ranpo kerenn banget walau satu2nya yg g punya kekuatan, tp dia yg paling kuattt, dazai juga percaya banget sama orang2 agensi... Lovlovvv' },
+          { id: 'r-3', title: 'Summer time render', rating: 50, tags: 'Time Loop, Thriller', note: 'Animenya komplex banget dan saya suka yang begini, bener bener komplex, ribet, bercabang, oajsosks, pusying saya dibikinnya, nonton anime udh kaya lagi belajar aljabar, dia mati, idup lagi, temennya jadi bayangan, di kaget, dia di duplikat, bayangannya tau dia bisa idup lagi, ga dibunuh, temennya di k.o in semua, dan Yap begitu teruss, TPI dah tamat :<' },
+          { id: 'r-4', title: 'The detective is already died', rating: 7.5, tags: 'Mystery, Drama', note: 'Seru sih.., tp semenjak detektif nya mati, trus di gantiin, jadi bosenin, kyak.. masa yang lebih jago, yang bisa nge gendong, ngebantuin, ngerjain, malah jadi asisten dari orang yg gatau dari mana, aku skip ep sampe ada si detektif Ter cakhep itu. Yaa, Mayan lah yaa' },
+          { id: 'r-5', title: 'Witch watch', rating: 8.5, tags: 'Comedy, Slice of Life', note: 'Animenya terlalu soft buatku yg terbiasa genre dark, tapi mungkin bakal seru buat orang2 yg baru mau mulai nonton anime, dia lebih ke MC ya MC, good sih' },
+          { id: 'r-6', title: 'Wind breaker', rating: 100, tags: 'Action, Delinquent', note: 'Seruuuuu, animenya ga terlalu soft, ga terlalu dark juga, dia tuh kyak "MC ya harus kayak MC lah, tp MC juga bisa jadi npc" seruu, trus pemerannya cakep cakepp, ditunggu S3 nyaaa' },
+          { id: 'r-7', title: 'Wistoria wand and sword', rating: 10, tags: 'Fantasy, Action', note: 'Animenya pass bangett, awalnya bencii banget sama si cewe tmn masa kecil si MC, tapi lama kelamaan, yaa masih benci sih,,. Alurnya gampang ketebak, tapi yaa Mayan' },
+          { id: 'r-8', title: 'Horimiya', rating: 1000, tags: 'Romance, School', note: 'Anime romance terbaikkk,,,. Bener bener relate sama rl, tapi kenapa miyamura nya potong rambut:< .. ga ada season 2 nya kahhh, pengeennnn' },
+          { id: 'r-9', title: 'Lycoris recoil', rating: 8.5, tags: 'Action, Girls with Guns', note: 'Mantabbb, sedih nya dapettt.. Walau begitu, ini anime tetep maksain happy ending,. Non my type sihh, butt, ywdhl' },
+          { id: 'r-10', title: 'Paprika', rating: 7.5, tags: 'Psychological, Movie', note: 'Animenya horor psikologi cuuuuyy, alurnya berantakan, tapi aku tau tujuannya buat apa, seru sihh, tapi bikin geleuhh jugaaa, puyeng juga nontonnya, dikit percakapannya, tapi its not that bad, nyindir juga' },
+          { id: 'r-11', title: 'You and I are polar oppsites', rating: 100, tags: 'Romance, Comedy', note: 'Seruuuuu,,. Romance nya Mayan lahh, saingannya horimiya, buat alur aku lebih suka ini, tapi buat penampilan cowonya, miyamura lebih cakepp, aku sukaa banget sama azumaa, sifat, kelakuan, dan nasibnya relate sama aku bangett' },
+          { id: 'r-12', title: 'Mao', rating: 9, tags: 'Fantasy, Mystery', note: 'Sukaaaaaak bingitssss, ceritanya baguss bangett, tapi art style nya kurenggg, akhir akhir ceritanya juga makin bosyenn' },
+          { id: 'r-13', title: 'hotarubi no mori e', rating: 1000000, tags: 'Movie, Sad Romance', note: 'Syedihhh smmmmmmm, gamawww nonton lagiiiii, tapi seruu uuu' },
+          { id: 'r-14', title: 'Your name', rating: 10000, tags: 'Movie, Romance, Drama', note: 'Syedihhh, agak pusingg, nontonnya kurang lebih kayak nonton summer time render, tapi ini syedihhh bangettt, walaw akhirnya ketemu sihhh, tapi sedihhhhh, gara gara meteor menyebalkan itu' },
+          { id: 'r-15', title: 'Hunter x Hunter', rating: 1000, tags: 'Adventure, Shonen', note: 'Seruu bangettt fikssss, kilua may luvvv, kurapika juga kerren bingitttt, gantengg, cerita keluarganya killua bikit cerita makin seruuu, 4 komboo bikin seruuuu, ditambah ada hisoka yang sedeng dan tertarik sama Gon dll, jangan tamatt duluuuu aku masih mau nontonnnnn' },
+          { id: 'r-16', title: 'Tougei anki', rating: 10, tags: 'Action, Dark Fantasy', note: 'Seru sihh tapi epss dikiiit, plus kayak terlalu ngeburu buruin cerita, tapi ini kekuatann kesukaan akuuu ngendaliin darahh, lov lovv, kutunggu next epss' },
+          { id: 'r-17', title: 'Jaadugar', rating: 10, tags: 'Historical, Drama', note: 'B aja, tapi dia ada sejarahnya jadi seruuuu' },
+        ],
+        queue: [
+          'Sword art online', 'Night dancer', 'Satsuriku no tenshi', 'Though i am an inept vilainess',
+          'Akame ga kill', 'Sekai saiko no anasatsusha, Isekai kizoku ni tensei suru', 'takopi',
+          "The yakuza's guide to babysitting", 'angel beats', 'Charlotte', 'Kimi no nawa',
+          'silent voice', 'toumei na yoru ni kakeru Kimi to, me ni mienai koi wo shita', 'chunibyo',
+          'plastic memories', 'fruit basket', 'i want to eat your pankreas', 'your name',
+          'the emenence in shadow', 'plastic neesan', 'Tanaka Kun wa itsumo kedaruge',
+          'joshiraku', 'gachiakuta', 'summer ghost', 'fuyutsuki koharu', 'suzume'
+        ].map((title, idx) => ({ id: `w-${idx + 1}`, title, note: '', price: 0, done: false })),
+        rewatch: [
+          { id: 'rw-1', title: 'Hunter x Hunter', reason: 'Kangen Killua & arc Yorknew/Chimera Ant', done: false },
+          { id: 'rw-2', title: 'Horimiya', reason: 'Comfort romance buat healing', done: false },
+        ],
+      },
+      buku: {
+        ratings: [
+          { id: 'b-1', title: 'Laut Bercerita (Contoh)', rating: 1000, tags: 'Historical Fiction, Drama', note: 'Nyesek banget, karakternya hidup semua. Wajib baca ulang.' },
+          { id: 'b-2', title: 'Atomic Habits (Contoh)', rating: 9.5, tags: 'Self-Improvement', note: 'Praktis dan gampang diterapin buat rutinitas harian.' },
+          { id: 'b-3', title: 'Bumi — Tere Liye (Contoh)', rating: 100, tags: 'Fantasy, Adventure', note: 'Seru buat nostalgia dunia paralel.' },
+        ],
+        queue: [
+          { id: 'bq-1', title: 'Kokoro — Natsume Soseki (Contoh)', note: 'Klasik psikologis', price: 115000, done: false },
+          { id: 'bq-2', title: 'Project Hail Mary (Contoh)', note: 'Sci-fi survival', price: 189000, done: false },
+          { id: 'bq-3', title: 'Sebuah Seni untuk Bersikap Bodo Amat (Contoh)', note: 'Ed. hardcover', price: 98000, done: true },
+        ],
+        rewatch: [
+          { id: 'br-1', title: 'Laut Bercerita (Contoh)', reason: 'Cek ulang detail dialog keluarga', done: false },
+        ],
+      },
+      movie: {
+        ratings: [
+          { id: 'm-1', title: 'Interstellar (Contoh)', rating: 10000, tags: 'Sci-Fi, Drama', note: 'Skor musiknya bikin merinding, konsep waktunya gila.' },
+          { id: 'm-2', title: 'Parasite (Contoh)', rating: 100, tags: 'Thriller, Satire', note: 'Transisi komedi ke horor sosialnya mulus banget.' },
+          { id: 'm-3', title: 'Spirited Away (Contoh)', rating: 100, tags: 'Animation, Fantasy', note: 'Comfort movie sepanjang masa.' },
+        ],
+        queue: [
+          { id: 'mq-1', title: 'Dune: Part Two (Contoh)', note: 'Tonton di layar besar / audio bagus', done: false },
+          { id: 'mq-2', title: 'Past Lives (Contoh)', note: 'Romance pahit manis', done: false },
+        ],
+        rewatch: [
+          { id: 'mr-1', title: 'Interstellar (Contoh)', reason: 'Rewatch bareng teman', done: false },
+        ],
+      },
+    };
+
+    function cloneInitial() {
+      return JSON.parse(JSON.stringify(INITIAL_DATA));
+    }
+
+    function normalizeModeBucket(bucket, fallback) {
+      return {
+        ratings: Array.isArray(bucket?.ratings) ? bucket.ratings : fallback.ratings,
+        queue: Array.isArray(bucket?.queue) ? bucket.queue : fallback.queue,
+        rewatch: Array.isArray(bucket?.rewatch) ? bucket.rewatch : fallback.rewatch,
+      };
+    }
+
+    function loadState() {
+      const fresh = cloneInitial();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(PREV_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const migrated = {
+            anime: normalizeModeBucket(parsed.anime, fresh.anime),
+            buku: normalizeModeBucket(parsed.buku, fresh.buku),
+            movie: normalizeModeBucket(parsed.movie, fresh.movie),
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+          return migrated;
+        }
+        // Migrate v1 anime data if present
+        const legacyRaw = localStorage.getItem(LEGACY_ANIME_KEY);
+        if (legacyRaw) {
+          const legacy = JSON.parse(legacyRaw);
+          if (Array.isArray(legacy.ratings)) fresh.anime.ratings = legacy.ratings;
+          if (Array.isArray(legacy.watchlist)) {
+            fresh.anime.queue = legacy.watchlist.map(w => ({ ...w, price: w.price || 0 }));
+          }
+          if (Array.isArray(legacy.rewatch)) fresh.anime.rewatch = legacy.rewatch;
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+        return fresh;
+      } catch (err) {
+        console.error('Gagal memuat localStorage:', err);
+        return fresh;
+      }
+    }
+
+    let state = loadState();
+    let activeMode = 'anime';
+    let activeSubTab = 'ratings';
+    let compactView = false;
+    let queueFilter = 'all';
+    let gachaPool = 'queue';
+    let resetScope = 'mode';
+
+    function currentBucket() {
+      return state[activeMode];
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        showToast('Gagal menyimpan ke localStorage', true);
+      }
+    }
+
+    function parseRatingInput(input) {
+      if (typeof input === 'number') return Number.isFinite(input) ? input : 0;
+      const cleaned = String(input).trim().replace(',', '.');
+      const num = Number(cleaned);
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    function parsePriceInput(input) {
+      if (typeof input === 'number') return Number.isFinite(input) && input > 0 ? input : 0;
+      const digits = String(input).replace(/[^\d]/g, '');
+      const num = Number(digits);
+      return Number.isFinite(num) && num > 0 ? num : 0;
+    }
+
+    function formatRating(num) {
+      const n = parseRatingInput(num);
+      return Number.isInteger(n) ? n.toLocaleString('id-ID') : n.toLocaleString('id-ID', { maximumFractionDigits: 4 });
+    }
+
+    function formatRupiah(amount) {
+      return 'Rp ' + (Number(amount) || 0).toLocaleString('id-ID');
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl text-sm font-medium shadow-2xl border animate-pop ${
+        isError
+          ? 'bg-rose-950 border-rose-500/50 text-rose-100'
+          : 'bg-vault-card border-violet-500/50 text-white'
+      }`;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function escapeHtml(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function toggleMobileSidebar(open) {
+      const sidebar = document.getElementById('leftSidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function switchMode(mode) {
+      if (!MODE_META[mode]) return;
+      activeMode = mode;
+      queueFilter = 'all';
+      document.querySelectorAll('.qf-btn').forEach(btn => {
+        const active = btn.dataset.qf === 'all';
+        btn.className = `qf-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${active ? 'bg-violet-600 text-white' : 'bg-vault-card text-slate-300 hover:text-white'}`;
+      });
+      toggleMobileSidebar(false);
+      renderAll();
+    }
+
+    function switchSubTab(subTab) {
+      activeSubTab = subTab;
+      ['ratings', 'queue', 'rewatch'].forEach(t => {
+        document.getElementById(`subtab-${t}`).classList.toggle('hidden', t !== subTab);
+        const btn = document.getElementById(`subTabBtn-${t}`);
+        if (t === subTab) {
+          btn.className = 'subtab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-violet-600 text-white shadow-lg shadow-violet-600/25';
+        } else {
+          btn.className = 'subtab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-slate-300 hover:text-white hover:bg-vault-card';
+        }
+      });
+    }
+
+    function toggleCompactView() {
+      compactView = !compactView;
+      document.getElementById('toggleCompactBtn').textContent = compactView ? 'Tampilan: Ringkas' : 'Tampilan: Detail';
+      renderRatings();
+    }
+
+    // Dense Ranking (tie-aware)
+    function computeDenseRankedRatings(ratingsArr = currentBucket().ratings) {
+      const sorted = [...ratingsArr].sort((a, b) => parseRatingInput(b.rating) - parseRatingInput(a.rating));
+      const ratingCounts = new Map();
+      sorted.forEach(item => {
+        const key = parseRatingInput(item.rating);
+        ratingCounts.set(key, (ratingCounts.get(key) || 0) + 1);
+      });
+
+      let currentRank = 0;
+      let prevRating = null;
+      return sorted.map(item => {
+        const r = parseRatingInput(item.rating);
+        if (prevRating === null || r !== prevRating) {
+          currentRank += 1;
+          prevRating = r;
+        }
+        return {
+          ...item,
+          numericRating: r,
+          rank: currentRank,
+          isTie: (ratingCounts.get(r) || 0) > 1,
+        };
+      });
+    }
+
+    function renderModeChrome() {
+      const meta = MODE_META[activeMode];
+      document.getElementById('headerModeTitle').textContent = meta.title;
+      document.getElementById('headerModeSubtitle').textContent = meta.subtitle;
+      document.getElementById('sidebarModeLabel').textContent = meta.label;
+      document.getElementById('subTabLabel-queue').textContent = meta.queueLabel;
+      document.getElementById('subTabIcon-queue').textContent = meta.queueIcon;
+      document.getElementById('subTabLabel-rewatch').textContent = meta.rewatchLabel;
+      document.getElementById('sidebarQueueLabel').textContent = meta.queueLabel;
+
+      const priceInput = document.getElementById('queuePriceInput');
+      const titleInput = document.getElementById('queueTitleInput');
+      const noteInput = document.getElementById('queueNoteInput');
+      const budgetPanel = document.getElementById('bookBudgetPanel');
+      const sidebarBudgetRow = document.getElementById('sidebarBudgetRow');
+
+      if (meta.hasPrice) {
+        priceInput.classList.remove('hidden');
+        titleInput.className = 'md:col-span-4 px-4 py-2.5 rounded-xl bg-vault-card border border-vault-border text-sm text-white placeholder-slate-400 focus:outline-none focus:border-violet-500';
+        noteInput.className = 'md:col-span-2 px-3.5 py-2.5 rounded-xl bg-vault-card border border-vault-border text-sm text-white placeholder-slate-400 focus:outline-none focus:border-violet-500';
+        titleInput.placeholder = 'Judul buku yang mau dibeli...';
+        noteInput.placeholder = 'Catatan (opsional)';
+        budgetPanel.classList.remove('hidden');
+        sidebarBudgetRow.classList.remove('hidden');
+      } else {
+        priceInput.classList.add('hidden');
+        titleInput.className = 'md:col-span-5 px-4 py-2.5 rounded-xl bg-vault-card border border-vault-border text-sm text-white placeholder-slate-400 focus:outline-none focus:border-violet-500';
+        noteInput.className = 'md:col-span-5 px-4 py-2.5 rounded-xl bg-vault-card border border-vault-border text-sm text-white placeholder-slate-400 focus:outline-none focus:border-violet-500';
+        titleInput.placeholder = `Judul ${meta.label.toLowerCase()} yang mau ditonton...`;
+        noteInput.placeholder = 'Catatan singkat (opsional)';
+        budgetPanel.classList.add('hidden');
+        sidebarBudgetRow.classList.add('hidden');
+      }
+
+      ['anime', 'buku', 'movie'].forEach(m => {
+        const btn = document.getElementById(`modeBtn-${m}`);
+        const badge = document.getElementById(`sidebarBadge-${m}`);
+        badge.textContent = state[m].ratings.length;
+        if (m === activeMode) {
+          btn.className = 'mode-btn w-full px-3.5 py-3 rounded-xl text-left transition flex items-center justify-between gap-2 bg-gradient-to-r from-violet-600/90 to-indigo-600/90 text-white border border-violet-400/30 shadow-lg shadow-violet-900/30';
+          badge.className = 'px-2 py-0.5 rounded-full text-xs font-bold bg-black/25';
+        } else {
+          btn.className = 'mode-btn w-full px-3.5 py-3 rounded-xl text-left transition flex items-center justify-between gap-2 text-slate-300 hover:text-white hover:bg-vault-card border border-transparent';
+          badge.className = 'px-2 py-0.5 rounded-full text-xs font-bold bg-vault-border text-slate-200';
+        }
+      });
+    }
+
+    function renderStats() {
+      const bucket = currentBucket();
+      const ranked = computeDenseRankedRatings(bucket.ratings);
+      const total = ranked.length;
+
+      document.getElementById('statTotalRated').textContent = total;
+      document.getElementById('sidebarRatedCount').textContent = total;
+      document.getElementById('badgeRatings').textContent = total;
+      document.getElementById('badgeQueue').textContent = bucket.queue.length;
+      document.getElementById('badgeRewatch').textContent = bucket.rewatch.length;
+
+      if (total > 0) {
+        const maxItem = ranked[0];
+        document.getElementById('statMaxRating').textContent = `${formatRating(maxItem.numericRating)}/10`;
+        document.getElementById('statMaxTitle').textContent = maxItem.title;
+        const avg = ranked.reduce((acc, i) => acc + i.numericRating, 0) / total;
+        document.getElementById('statAvgRating').textContent = `${formatRating(Number(avg.toFixed(2)))}/10`;
+      } else {
+        document.getElementById('statMaxRating').textContent = '-';
+        document.getElementById('statMaxTitle').textContent = 'Belum ada data';
+        document.getElementById('statAvgRating').textContent = '-';
+      }
+
+      const pendingQueue = bucket.queue.filter(i => !i.done).length;
+      const pendingRewatch = bucket.rewatch.filter(i => !i.done).length;
+      document.getElementById('sidebarQueueCount').textContent = pendingQueue;
+
+      if (activeMode === 'buku') {
+        const totalPrice = bucket.queue.reduce((s, i) => s + (Number(i.price) || 0), 0);
+        const boughtPrice = bucket.queue.filter(i => i.done).reduce((s, i) => s + (Number(i.price) || 0), 0);
+        const remPrice = totalPrice - boughtPrice;
+        document.getElementById('bookTotalBudget').textContent = formatRupiah(totalPrice);
+        document.getElementById('bookRemainingBudget').textContent = formatRupiah(remPrice);
+        document.getElementById('bookBoughtBudget').textContent = formatRupiah(boughtPrice);
+        document.getElementById('sidebarBudgetVal').textContent = formatRupiah(remPrice);
+
+        document.getElementById('statFourthLabel').textContent = 'Sisa Budget Buku';
+        document.getElementById('statFourthVal').textContent = formatRupiah(remPrice);
+        document.getElementById('statFourthSub').textContent = `${pendingQueue} buku belum dibeli`;
+      } else {
+        document.getElementById('statFourthLabel').textContent = 'List & Rewatch';
+        document.getElementById('statFourthVal').textContent = `${pendingQueue} / ${pendingRewatch}`;
+        document.getElementById('statFourthSub').textContent = 'Sisa belum selesai';
+      }
+    }
+
+    function renderRatings() {
+      const query = (document.getElementById('searchRatings').value || '').toLowerCase().trim();
+      const filter = document.getElementById('filterRating').value;
+      const ranked = computeDenseRankedRatings();
+
+      const filtered = ranked.filter(item => {
+        const matchesQuery = !query ||
+          item.title.toLowerCase().includes(query) ||
+          (item.note || '').toLowerCase().includes(query) ||
+          (item.tags || '').toLowerCase().includes(query);
+
+        let matchesFilter = true;
+        if (filter === 'gt10') matchesFilter = item.numericRating > 10;
+        else if (filter === 'gt100') matchesFilter = item.numericRating > 100;
+        else if (filter === 'gt1000') matchesFilter = item.numericRating > 1000;
+        else if (filter === 'lte10') matchesFilter = item.numericRating <= 10;
+
+        return matchesQuery && matchesFilter;
+      });
+
+      const container = document.getElementById('ratingsList');
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="rounded-2xl bg-vault-surface border border-vault-border p-10 text-center text-slate-400">Tidak ada data yang cocok dengan filter.</div>`;
+      } else {
+        container.innerHTML = filtered.map(item => {
+          const glowClass = item.rank === 1 ? 'rank-1-glow' : item.rank === 2 ? 'rank-2-glow' : item.rank === 3 ? 'rank-3-glow' : '';
+          const medal = item.rank === 1 ? '🥇' : item.rank === 2 ? '🥈' : item.rank === 3 ? '🥉' : `#${item.rank}`;
+          return `
+            <article onclick="openRatingDetail('${item.id}')" class="cursor-pointer rounded-2xl bg-vault-surface hover:bg-vault-card border border-vault-border ${glowClass} p-4 transition group">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start sm:items-center gap-3.5 min-w-0">
+                  <div class="w-12 h-12 rounded-xl bg-vault-card border border-vault-border flex items-center justify-center font-extrabold text-sm text-amber-300 shrink-0">
+                    ${medal}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h3 class="text-base sm:text-lg font-bold text-white group-hover:text-violet-300 transition truncate">${escapeHtml(item.title)}</h3>
+                      <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-violet-500/15 text-violet-300 border border-violet-500/25">Rank #${item.rank}</span>
+                      ${item.isTie ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/25">Seri / Tie</span>` : ''}
+                    </div>
+                    ${!compactView && item.tags ? `<p class="text-xs text-slate-400 mt-0.5">${escapeHtml(item.tags)}</p>` : ''}
+                  </div>
+                </div>
+                <span class="px-3.5 py-1.5 rounded-xl text-sm sm:text-base font-black bg-gradient-to-r from-violet-600/30 to-cyan-500/20 text-amber-200 border border-violet-400/30 shrink-0">
+                  ${formatRating(item.numericRating)}/10
+                </span>
+              </div>
+              ${!compactView && item.note ? `<p class="mt-3 text-sm text-slate-300 line-clamp-2">${escapeHtml(item.note)}</p>` : ''}
+            </article>
+          `;
+        }).join('');
+      }
+
+      // Leaderboard summary panel (grouped by dense rank)
+      const lb = document.getElementById('leaderboardList');
+      if (ranked.length === 0) {
+        lb.innerHTML = `<p class="text-xs text-slate-400">Belum ada peringkat.</p>`;
+      } else {
+        const topSlice = ranked.slice(0, 10);
+        lb.innerHTML = topSlice.map(item => `
+          <div onclick="openRatingDetail('${item.id}')" class="cursor-pointer rounded-xl bg-vault-card hover:bg-slate-800/80 border border-vault-border/80 px-3 py-2 flex items-center justify-between gap-2 text-xs transition">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-extrabold text-amber-300 shrink-0">#${item.rank}</span>
+              <span class="font-semibold text-white truncate">${escapeHtml(item.title)}</span>
+              ${item.isTie ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 shrink-0">tie</span>` : ''}
+            </div>
+            <span class="font-bold text-violet-200 shrink-0">${formatRating(item.numericRating)}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function openRatingDetail(id) {
+      const ranked = computeDenseRankedRatings();
+      const item = ranked.find(r => r.id === id);
+      if (!item) return;
+
+      document.getElementById('ratingModalTitle').textContent = `Detail ${MODE_META[activeMode].label}`;
+      document.getElementById('ratingDetailView').classList.remove('hidden');
+      document.getElementById('ratingFormView').classList.add('hidden');
+
+      document.getElementById('detailRankBadge').textContent = `Rank #${item.rank}${item.isTie ? ' • Seri / Tie' : ''}`;
+      document.getElementById('detailTitle').textContent = item.title;
+      document.getElementById('detailTags').textContent = item.tags ? `Tag: ${item.tags}` : '';
+      document.getElementById('detailRating').textContent = `${formatRating(item.numericRating)}/10`;
+      document.getElementById('detailNote').textContent = item.note || '(Belum ada catatan)';
+
+      document.getElementById('detailRewatchBtn').textContent = activeMode === 'buku' ? '+ Reread' : '+ Rewatch';
+      document.getElementById('detailDeleteBtn').onclick = () => deleteRating(item.id);
+      document.getElementById('detailEditBtn').onclick = () => openRatingModal(item.id);
+      document.getElementById('detailRewatchBtn').onclick = () => {
+        addRewatchDirect(item.title, 'Diambil dari daftar rating');
+        closeRatingModal();
+      };
+
+      const modal = document.getElementById('ratingModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function openRatingModal(editId = null) {
+      document.getElementById('ratingDetailView').classList.add('hidden');
+      document.getElementById('ratingFormView').classList.remove('hidden');
+
+      if (editId) {
+        const item = currentBucket().ratings.find(r => r.id === editId);
+        if (!item) return;
+        document.getElementById('ratingModalTitle').textContent = `Edit ${MODE_META[activeMode].title}`;
+        document.getElementById('editRatingId').value = item.id;
+        document.getElementById('formAnimeName').value = item.title;
+        document.getElementById('formAnimeRating').value = String(item.rating);
+        document.getElementById('formAnimeTags').value = item.tags || '';
+        document.getElementById('formAnimeNote').value = item.note || '';
+      } else {
+        document.getElementById('ratingModalTitle').textContent = `Tambah ${MODE_META[activeMode].title}`;
+        document.getElementById('editRatingId').value = '';
+        document.getElementById('formAnimeName').value = '';
+        document.getElementById('formAnimeRating').value = '';
+        document.getElementById('formAnimeTags').value = '';
+        document.getElementById('formAnimeNote').value = '';
+      }
+
+      const modal = document.getElementById('ratingModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeRatingModal() {
+      const modal = document.getElementById('ratingModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveRatingForm(e) {
+      e.preventDefault();
+      const bucket = currentBucket();
+      const id = document.getElementById('editRatingId').value;
+      const title = document.getElementById('formAnimeName').value.trim();
+      const rating = parseRatingInput(document.getElementById('formAnimeRating').value);
+      const tags = document.getElementById('formAnimeTags').value.trim();
+      const note = document.getElementById('formAnimeNote').value.trim();
+      if (!title) return;
+
+      if (id) {
+        const idx = bucket.ratings.findIndex(r => r.id === id);
+        if (idx !== -1) {
+          bucket.ratings[idx] = { ...bucket.ratings[idx], title, rating, tags, note };
+          showToast('Perubahan disimpan!');
+        }
+      } else {
+        bucket.ratings.push({ id: `${activeMode}-r-${Date.now()}`, title, rating, tags, note });
+        showToast(`Ditambahkan ke rating ${MODE_META[activeMode].title}!`);
+      }
+
+      saveState();
+      closeRatingModal();
+      renderAll();
+    }
+
+    function deleteRating(id) {
+      const bucket = currentBucket();
+      bucket.ratings = bucket.ratings.filter(r => r.id !== id);
+      saveState();
+      closeRatingModal();
+      renderAll();
+      showToast('Item dihapus dari rating.');
+    }
+
+    // QUEUE (Watchlist / Wishlist Beli Buku)
+    function setQueueFilter(filter) {
+      queueFilter = filter;
+      document.querySelectorAll('.qf-btn').forEach(btn => {
+        const active = btn.dataset.qf === filter;
+        btn.className = `qf-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${active ? 'bg-violet-600 text-white' : 'bg-vault-card text-slate-300 hover:text-white'}`;
+      });
+      renderQueue();
+    }
+
+    function addQueueItem(e) {
+      e.preventDefault();
+      const bucket = currentBucket();
+      const titleEl = document.getElementById('queueTitleInput');
+      const priceEl = document.getElementById('queuePriceInput');
+      const noteEl = document.getElementById('queueNoteInput');
+      const title = titleEl.value.trim();
+      if (!title) return;
+
+      const price = MODE_META[activeMode].hasPrice ? parsePriceInput(priceEl.value) : 0;
+      bucket.queue.unshift({
+        id: `${activeMode}-q-${Date.now()}`,
+        title,
+        price,
+        note: noteEl.value.trim(),
+        done: false,
+      });
+      titleEl.value = '';
+      priceEl.value = '';
+      noteEl.value = '';
+      saveState();
+      renderAll();
+      showToast(`Ditambahkan ke ${MODE_META[activeMode].queueLabel}!`);
+    }
+
+    function toggleQueueDone(id) {
+      const item = currentBucket().queue.find(w => w.id === id);
+      if (item) {
+        item.done = !item.done;
+        saveState();
+        renderAll();
+      }
+    }
+
+    function deleteQueueItem(id) {
+      const bucket = currentBucket();
+      bucket.queue = bucket.queue.filter(w => w.id !== id);
+      saveState();
+      renderAll();
+      showToast('Item dihapus dari list.');
+    }
+
+    function moveQueueToRating(id) {
+      const bucket = currentBucket();
+      const item = bucket.queue.find(w => w.id === id);
+      if (!item) return;
+      bucket.ratings.push({ id: `${activeMode}-r-${Date.now()}`, title: item.title, rating: 8, tags: '', note: item.note || '' });
+      bucket.queue = bucket.queue.filter(w => w.id !== id);
+      saveState();
+      renderAll();
+      showToast(`"${item.title}" dipindahkan ke Rating!`);
+    }
+
+    function renderQueue() {
+      const bucket = currentBucket();
+      const isBook = activeMode === 'buku';
+      const q = (document.getElementById('searchQueue').value || '').toLowerCase().trim();
+      const items = bucket.queue.filter(w => {
+        if (queueFilter === 'pending' && w.done) return false;
+        if (queueFilter === 'done' && !w.done) return false;
+        return !q || w.title.toLowerCase().includes(q) || (w.note || '').toLowerCase().includes(q);
+      });
+
+      const container = document.getElementById('queueContainer');
+      if (items.length === 0) {
+        container.innerHTML = `<div class="col-span-full rounded-2xl bg-vault-surface border border-vault-border p-8 text-center text-slate-400">List kosong untuk filter ini.</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(item => `
+        <div class="rounded-2xl bg-vault-surface border border-vault-border p-4 flex items-start justify-between gap-3">
+          <label class="flex items-start gap-3 cursor-pointer flex-1 min-w-0">
+            <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleQueueDone('${item.id}')" class="mt-1 w-4 h-4 accent-violet-500 rounded cursor-pointer" />
+            <div class="min-w-0">
+              <p class="font-semibold text-sm sm:text-base ${item.done ? 'line-through text-slate-500' : 'text-white'}">${escapeHtml(item.title)}</p>
+              <div class="flex flex-wrap items-center gap-2 mt-0.5">
+                ${isBook ? `<span class="text-xs font-bold ${item.done ? 'text-emerald-400/70' : 'text-amber-300'}">${formatRupiah(item.price || 0)}</span>` : ''}
+                ${item.note ? `<span class="text-xs text-slate-400">${escapeHtml(item.note)}</span>` : ''}
+              </div>
+            </div>
+          </label>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="moveQueueToRating('${item.id}')" title="Pindahkan ke Rating" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-violet-600/20 hover:bg-violet-600/35 text-violet-200 border border-violet-500/30 transition">
+              + Rating
+            </button>
+            <button onclick="deleteQueueItem('${item.id}')" title="Hapus" class="px-2 py-1.5 rounded-lg text-xs text-rose-300 hover:bg-rose-950/70 transition">
+              &times;
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // REWATCH / REREAD LIST
+    function addRewatchDirect(title, reason = '') {
+      const bucket = currentBucket();
+      bucket.rewatch.unshift({ id: `${activeMode}-rw-${Date.now()}`, title, reason, done: false });
+      saveState();
+      renderAll();
+      showToast(`"${title}" masuk ke ${MODE_META[activeMode].rewatchLabel}!`);
+    }
+
+    function addRewatchItem(e) {
+      e.preventDefault();
+      const titleEl = document.getElementById('rewatchTitleInput');
+      const reasonEl = document.getElementById('rewatchReasonInput');
+      const title = titleEl.value.trim();
+      if (!title) return;
+      addRewatchDirect(title, reasonEl.value.trim());
+      titleEl.value = '';
+      reasonEl.value = '';
+    }
+
+    function quickAddRewatchFromRated() {
+      const sel = document.getElementById('quickAddFromRated');
+      if (!sel.value) return;
+      addRewatchDirect(sel.value, 'Quick-add dari daftar rating');
+      sel.value = '';
+    }
+
+    function toggleRewatchDone(id) {
+      const item = currentBucket().rewatch.find(r => r.id === id);
+      if (item) {
+        item.done = !item.done;
+        saveState();
+        renderAll();
+      }
+    }
+
+    function deleteRewatchItem(id) {
+      const bucket = currentBucket();
+      bucket.rewatch = bucket.rewatch.filter(r => r.id !== id);
+      saveState();
+      renderAll();
+      showToast('Dihapus dari list.');
+    }
+
+    function renderRewatch() {
+      const bucket = currentBucket();
+      const sel = document.getElementById('quickAddFromRated');
+      const currentVal = sel.value;
+      sel.innerHTML = '<option value="">-- Ambil dari Daftar Rating --</option>' +
+        bucket.ratings.map(r => `<option value="${escapeHtml(r.title)}">${escapeHtml(r.title)} (${formatRating(r.rating)}/10)</option>`).join('');
+      sel.value = currentVal;
+
+      const q = (document.getElementById('searchRewatch').value || '').toLowerCase().trim();
+      const items = bucket.rewatch.filter(r => !q || r.title.toLowerCase().includes(q) || (r.reason || '').toLowerCase().includes(q));
+      const container = document.getElementById('rewatchContainer');
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="col-span-full rounded-2xl bg-vault-surface border border-vault-border p-8 text-center text-slate-400">Belum ada item di ${MODE_META[activeMode].rewatchLabel}.</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(item => `
+        <div class="rounded-2xl bg-vault-surface border border-vault-border p-4 flex items-start justify-between gap-3">
+          <label class="flex items-start gap-3 cursor-pointer flex-1 min-w-0">
+            <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleRewatchDone('${item.id}')" class="mt-1 w-4 h-4 accent-fuchsia-500 rounded cursor-pointer" />
+            <div class="min-w-0">
+              <p class="font-semibold text-sm sm:text-base ${item.done ? 'line-through text-slate-500' : 'text-white'}">${escapeHtml(item.title)}</p>
+              ${item.reason ? `<p class="text-xs text-fuchsia-300/85 mt-0.5">${escapeHtml(item.reason)}</p>` : ''}
+            </div>
+          </label>
+          <button onclick="deleteRewatchItem('${item.id}')" class="px-2 py-1.5 rounded-lg text-xs text-rose-300 hover:bg-rose-950/70 transition">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    // GACHA
+    function openGachaModal() {
+      const meta = MODE_META[activeMode];
+      document.getElementById('gachaModalTitle').textContent = `🎲 Gacha ${meta.title}`;
+      document.getElementById('gachaPoolQueue').textContent = meta.queueLabel;
+      document.getElementById('gachaPoolRewatch').textContent = meta.rewatchLabel;
+      const m = document.getElementById('gachaModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeGachaModal() {
+      const m = document.getElementById('gachaModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function setGachaPool(pool) {
+      gachaPool = pool;
+      document.getElementById('gachaPoolQueue').className = `px-3.5 py-1.5 rounded-xl text-xs font-semibold ${pool === 'queue' ? 'bg-violet-600 text-white' : 'bg-vault-card text-slate-300'}`;
+      document.getElementById('gachaPoolRewatch').className = `px-3.5 py-1.5 rounded-xl text-xs font-semibold ${pool === 'rewatch' ? 'bg-violet-600 text-white' : 'bg-vault-card text-slate-300'}`;
+    }
+    function spinGacha() {
+      const bucket = currentBucket();
+      const pool = gachaPool === 'queue'
+        ? bucket.queue.filter(i => !i.done)
+        : bucket.rewatch.filter(i => !i.done);
+
+      if (pool.length === 0) {
+        document.getElementById('gachaResultTitle').textContent = 'List kosong / semua selesai!';
+        document.getElementById('gachaResultNote').textContent = 'Tambah item dulu ya.';
+        return;
+      }
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      document.getElementById('gachaResultTitle').textContent = pick.title;
+      document.getElementById('gachaResultNote').textContent = pick.note || pick.reason || (pick.price ? formatRupiah(pick.price) : MODE_META[activeMode].title);
+    }
+
+    // EXPORT / IMPORT / RESET
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `catatan-yeye-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON Catatan Yeye berhasil diunduh!');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const fresh = cloneInitial();
+          if (parsed.anime || parsed.buku || parsed.movie) {
+            state = {
+              anime: normalizeModeBucket(parsed.anime, fresh.anime),
+              buku: normalizeModeBucket(parsed.buku, fresh.buku),
+              movie: normalizeModeBucket(parsed.movie, fresh.movie),
+            };
+          } else if (Array.isArray(parsed.ratings)) {
+            state.anime = normalizeModeBucket({
+              ratings: parsed.ratings,
+              queue: parsed.watchlist,
+              rewatch: parsed.rewatch,
+            }, fresh.anime);
+          } else {
+            throw new Error('Format JSON tidak dikenali');
+          }
+          saveState();
+          renderAll();
+          showToast('Data JSON berhasil di-import!');
+        } catch {
+          showToast('File JSON tidak valid!', true);
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function openResetConfirm(scope = 'mode') {
+      resetScope = scope;
+      const titleEl = document.getElementById('resetModalTitle');
+      const descEl = document.getElementById('resetModalDesc');
+      if (scope === 'all') {
+        titleEl.textContent = 'Reset SEMUA Mode ke Data Awal?';
+        descEl.textContent = 'Semua data Anime, Buku, dan Movie di browser ini akan dikembalikan ke data awal.';
+      } else {
+        const name = MODE_META[activeMode].title;
+        titleEl.textContent = `Reset ${name} ke Data Awal?`;
+        descEl.textContent = `Hanya data ${name} yang akan dikembalikan ke data awal. Mode lain tetap aman.`;
+      }
+      const m = document.getElementById('resetModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeResetModal() {
+      const m = document.getElementById('resetModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function confirmResetData() {
+      const fresh = cloneInitial();
+      if (resetScope === 'all') {
+        state = fresh;
+        showToast('Semua mode berhasil di-reset ke awal!');
+      } else {
+        state[activeMode] = fresh[activeMode];
+        showToast(`${MODE_META[activeMode].title} berhasil di-reset ke awal!`);
+      }
+      saveState();
+      closeResetModal();
+      renderAll();
+    }
+
+    function renderAll() {
+      renderModeChrome();
+      renderStats();
+      renderRatings();
+      renderQueue();
+      renderRewatch();
+    }
+
+    window.addEventListener('DOMContentLoaded', renderAll);
+  </script>
+</body>
+</html>
